@@ -363,7 +363,7 @@ const ROUX=`<aside class="roux"><h3>Roux según el uso</h3><p class="rsub">Apunt
 <p class="rfoot">Croquetas en clase: 120 – 1L roux</p></aside>`;
 const ME="David Gabriel Henriquez Diaz";
 let jsReady=null;
-function loadPDF(){return jsReady||(jsReady=new Promise((ok,ko)=>{if(window.jspdf)return ok();const t=document.createElement("script");t.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js";t.onload=()=>ok();t.onerror=()=>{jsReady=null;ko(new Error("load"))};document.head.appendChild(t)}))}
+function loadPDF(){return jsReady||(jsReady=new Promise((ok,ko)=>{if(window.jspdf)return ok();const t=document.createElement("script");t.src="jspdf.umd.min.js";t.onload=()=>window.jspdf?ok():(jsReady=null,ko(new Error("load")));t.onerror=()=>{const c=document.createElement("script");c.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js";c.onload=()=>ok();c.onerror=()=>{jsReady=null;ko(new Error("load"))};document.head.appendChild(c)};document.head.appendChild(t)}))}
 function buildPDF(r){
   const d=new window.jspdf.jsPDF({unit:"mm",format:"a4"});
   const F=JSON.parse(document.getElementById("pdf-fonts").textContent);
@@ -434,13 +434,21 @@ function buildPDF(r){
   return d.output("blob");
 }
 const fname=r=>(cap(r.title).replace(/[^\p{L}\p{N} ._-]+/gu," ").replace(/\s+/g," ").trim()+" - Receta.pdf");
-let dl=null;try{if(window.claude&&claude.use)claude.use("downloads").then(x=>{dl=x}).catch(()=>{})}catch(e){}
+let dlP=null;const getDL=()=>{if(!dlP)dlP=new Promise(res=>{try{if(window.claude&&typeof claude.use==="function"){claude.use("downloads").then(res,()=>res(null));setTimeout(()=>res(null),4000)}else res(null)}catch(e){res(null)}});return dlP};
+setTimeout(getDL,0);
 async function printRecipe(){
   const b=$("#pdf"),m=$("#pdf-m"),r=R[cur];b.disabled=true;$("#pdf-l").textContent="Preparando PDF…";
-  try{await loadPDF();const blob=buildPDF(r);const name=fname(r);
+  let stage="carga";
+  try{await loadPDF();stage="pdf";const blob=buildPDF(r);const name=fname(r);stage="guardar";const dl=await getDL();
     if(dl){await dl.save({filename:name,data:blob});m.textContent="PDF guardado. Ábrelo y saldrá el diálogo de impresión."}
     else{const u=URL.createObjectURL(blob);const w=window.open(u,"_blank");if(!w){const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove()}m.textContent="PDF listo para imprimir.";setTimeout(()=>URL.revokeObjectURL(u),60000)}
-  }catch(e){m.textContent=e&&e.message==="load"?"No se pudo cargar el generador de PDF. Revisa la conexión y vuelve a probar.":"No se guardó el PDF. Vuelve a pulsar el botón para intentarlo de nuevo."}
+  }catch(e){const code=e&&(e.code||e.message)||"error";
+    m.textContent=stage==="carga"?"No se pudo cargar el generador de PDF. Vuelve a pulsar el botón.":
+      code==="declined"?"Descarga cancelada. Pulsa de nuevo cuando quieras guardarlo.":
+      code==="rate_limited"?"Ya hay una descarga pendiente de confirmar. Acéptala o espera unos segundos.":
+      code==="host_unavailable"?"Esta app no puede guardar archivos. Abre el recetario en el navegador o en el ordenador.":
+      (stage==="pdf"?"No se pudo crear el PDF":"No se pudo guardar el PDF")+" ("+code+"). Vuelve a pulsar el botón.";
+    try{console.error("[recetario] pdf",stage,e)}catch(_){}}
   b.disabled=false;$("#pdf-l").textContent="Imprimir receta";
 }
 function render(i){

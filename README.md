@@ -2,7 +2,7 @@
 
 Recetario web pensado para el móvil. Las recetas están agrupadas por tipo de comida y cada una muestra primero los ingredientes y después la elaboración paso a paso, con las cantidades de cada paso.
 
-- 41 recetas: curso de cocinero de Aranda Formación, pizarras de clase, cursos de El Gusto es Nuestro y recetas venezolanas.
+- 42 recetas: curso de cocinero de Aranda Formación, pizarras de clase, cursos de El Gusto es Nuestro y recetas venezolanas.
 - Todo va en un único archivo, `index.html`, sin dependencias. Solo las tipografías se cargan de Google Fonts.
 - Cantidades ajustables en cada receta (por peso en el pernil y la tortilla, por raciones o multiplicador en el resto): ingredientes, pasos, lista de la compra y PDF se recalculan solos.
 - Lo que marcas como hecho se guarda en el navegador del dispositivo.

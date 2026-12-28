@@ -573,6 +573,7 @@ function fmtNum(q,unit,rest,orig){
   if(/^(g|gr|grs|gramos?|ml|cl|dl)$/.test(u)||(!u&&orig>=20&&!WHOLE.test(norm(rest)))){
     if(q<10)return dec(Math.round(q*2)/2,1);if(q<100)return String(Math.round(q));if(q<1000)return String(Math.round(q/5)*5);return String(Math.round(q/10)*10)}
   if(/^(kg|kgs|kilos?|l|litros?)$/.test(u))return dec(q<5?Math.round(q*20)/20:Math.round(q*10)/10,2);
+  if(/huevo/.test(norm(rest))&&!u)return frac(Math.max(0.5,Math.round(q*2)/2));
   if(WHOLE.test(norm(rest))||/^(dientes?|hojas?|latas?|sobres?|pizcas?)$/.test(u))return String(Math.max(1,Math.round(q)));
   if(q>=10)return String(Math.round(q));
   return frac(q);
@@ -598,9 +599,9 @@ const kiloFix=t=>t.replace(/^(0,\d+) kilos? de /,(m,n)=>Math.round(parseFloat(n.
 const STEP_RE=/(\d+(?:[.,]\d+)?)(?:(\s*(?:[-–]|a|o|y)\s*)(\d+(?:[.,]\d+)?))?(\s*)(kg|kilos?|gramos?|grs?|g|ml|cl|litros?|l|dientes?|huevos?|yemas?|claras?|hojas?|rodajas?)(?![a-zñáéíóú])/gi;
 function scaleStep(t,f){return t.replace(STEP_RE,(m,a,sep,b,sp,u)=>{
   const n=x=>parseFloat(x.replace(",","."));const cnt=/^(dientes?|huevos?|yemas?|claras?|hojas?|rodajas?)$/i.test(u);
-  const fm=x=>{const q=n(x)*f;return cnt?String(Math.max(1,Math.round(q))):fmtNum(q,u,"",n(x))};
-  let uu=u;if(cnt){const v=Math.max(1,Math.round(n(b||a)*f));const sg=u.replace(/(e)?s$/i,(z,e)=>/dientes|claras|yemas|hojas|huevos/i.test(u)?"":z);uu=v>1?(/s$/i.test(u)?u:u+"s"):(/s$/i.test(u)?u.replace(/s$/i,""):u)}
-  return fm(a)+(b?sep+fm(b):"")+sp+uu}).replace(/(\d+ (?:huevos|dientes|yemas|claras)) (grande|mediano|pequeño)(?!s)/gi,"$1 $2s").replace(/(\b1 (?:huevo|diente|yema|clara)) (grande|mediano|pequeño)s\b/gi,"$1 $2")}
+  const egg=/^huevos?$/i.test(u);const fm=x=>{const q=n(x)*f;return egg?frac(Math.max(0.5,Math.round(q*2)/2)):cnt?String(Math.max(1,Math.round(q))):fmtNum(q,u,"",n(x))};
+  let uu=u;if(cnt){const v=egg?Math.round(n(b||a)*f*2)/2:Math.max(1,Math.round(n(b||a)*f));const sg=u.replace(/(e)?s$/i,(z,e)=>/dientes|claras|yemas|hojas|huevos/i.test(u)?"":z);uu=v>1?(/s$/i.test(u)?u:u+"s"):(/s$/i.test(u)?u.replace(/s$/i,""):u)}
+  return fm(a)+(b?sep+fm(b):"")+sp+uu}).replace(/(\d*[½¼¾]?\d* (?:huevos|dientes|yemas|claras)) (grande|mediano|pequeño)(?!s)/gi,"$1 $2s").replace(/(\b1 (?:huevo|diente|yema|clara)) (grande|mediano|pequeño)s\b/gi,"$1 $2")}
 function scaledR(r){const f=getF(r);if(f===1)return r;return {...r,el:r.el.map(e=>({...e,steps:(e.steps||[]).map(t=>scaleStep(t,f)),warn:e.warn?scaleStep(e.warn,f):e.warn})),ing:r.ing.map(g=>({...g,h:g.items.length?g.h:(g.h||"").replace(/\((\d+) ([a-záéíóúñ]+)\)/i,(m,n,w)=>"("+Math.round(+n*f)+" "+w+")"),items:g.items.map(it=>kiloFix(scaleItem(it,f)))}))}}
 function scaleLabel(r){const b=BASES[r.id],f=getF(r);if(b){const v=b.value*f;return b.label+": "+(b.unit==="kg"?dec(v,1)+" kg":b.unit?Math.round(v)+" "+b.unit:Math.round(v))}return "Receta ×"+dec(f,2)}
 function scaleHTML(r){

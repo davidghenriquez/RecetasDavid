@@ -548,6 +548,8 @@ function shopText(){const r=scaledR(R[cur]);return "Lista de la compra: "+cap(r.
 
 // ---------- Cantidades dinámicas ----------
 const BASES={
+ "golfeados":{label:"Golfeados",value:12,unit:"",step:1,min:2,max:48,note:"Con la receta original (medio kilo de harina) salen unos 12."},
+ "cachitos-de-jamon":{label:"Cachitos",value:16,unit:"",step:1,min:2,max:64},
  "pernil-venezolano":{label:"Pierna",value:10,unit:"kg",step:0.5,min:2,max:20,kgOven:50},
  "tortilla-de-patata":{label:"Patata",value:600,unit:"g",step:100,min:200,max:2000,pan:true},
  "mazamorra-cordobesa":{label:"Raciones",value:4,unit:"",step:1,min:1,max:20}
@@ -592,13 +594,15 @@ function scaleItem(text,f){
   rest=rest.replace(/\((\d+)(\s+[a-zñáéíóú]{3,})/gi,(all,n,w)=>"("+String(Math.max(1,Math.round(+n*f)))+w);
   return pre+rest;
 }
-function scaledR(r){const f=getF(r);if(f===1)return r;return {...r,ing:r.ing.map(g=>({...g,items:g.items.map(it=>scaleItem(it,f))}))}}
+const kiloFix=t=>t.replace(/^(0,\d+) kilos? de /,(m,n)=>Math.round(parseFloat(n.replace(",","."))*1000/10)*10+" g de ");
+function scaledR(r){const f=getF(r);if(f===1)return r;return {...r,ing:r.ing.map(g=>({...g,h:g.items.length?g.h:(g.h||"").replace(/\((\d+) ([a-záéíóúñ]+)\)/i,(m,n,w)=>"("+Math.round(+n*f)+" "+w+")"),items:g.items.map(it=>kiloFix(scaleItem(it,f)))}))}}
 function scaleLabel(r){const b=BASES[r.id],f=getF(r);if(b){const v=b.value*f;return b.label+": "+(b.unit==="kg"?dec(v,1)+" kg":b.unit?Math.round(v)+" "+b.unit:Math.round(v))}return "Receta ×"+dec(f,2)}
 function scaleHTML(r){
   const b=BASES[r.id],f=getF(r);
   let val,hint="";
   if(b){const v=b.value*f;val=b.unit==="kg"?dec(v,1)+" kg":b.unit?Math.round(v)+" "+b.unit:String(Math.round(v));
     if(b.kgOven){const mins=Math.round(v*b.kgOven/10)*10;hint=`Horno estimado: unas ${Math.floor(mins/60)} h ${mins%60?(mins%60)+" min ":""}a 160 °C (${b.kgOven} min por kg). Manda el termómetro.`}
+    if(b.note)hint=b.note;
     if(b.pan){hint="Sartén recomendada: "+(v<=450?"20 cm":v<=700?"24 cm":v<=900?"26 cm":"28 cm")+"."}}
   else val="×"+dec(f,2);
   const quick=b?"":`<div class="sq">${[0.5,1,2].map(x=>`<button data-scale="x${x}" class="${f===x?"on":""}">×${x===0.5?"½":x}</button>`).join("")}</div>`;

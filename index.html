@@ -595,7 +595,13 @@ function scaleItem(text,f){
   return pre+rest;
 }
 const kiloFix=t=>t.replace(/^(0,\d+) kilos? de /,(m,n)=>Math.round(parseFloat(n.replace(",","."))*1000/10)*10+" g de ");
-function scaledR(r){const f=getF(r);if(f===1)return r;return {...r,ing:r.ing.map(g=>({...g,h:g.items.length?g.h:(g.h||"").replace(/\((\d+) ([a-záéíóúñ]+)\)/i,(m,n,w)=>"("+Math.round(+n*f)+" "+w+")"),items:g.items.map(it=>kiloFix(scaleItem(it,f)))}))}}
+const STEP_RE=/(\d+(?:[.,]\d+)?)(?:(\s*(?:[-–]|a|o|y)\s*)(\d+(?:[.,]\d+)?))?(\s*)(kg|kilos?|gramos?|grs?|g|ml|cl|litros?|l|dientes?|huevos?|yemas?|claras?|hojas?)(?![a-zñáéíóú])/gi;
+function scaleStep(t,f){return t.replace(STEP_RE,(m,a,sep,b,sp,u)=>{
+  const n=x=>parseFloat(x.replace(",","."));const cnt=/^(dientes?|huevos?|yemas?|claras?|hojas?)$/i.test(u);
+  const fm=x=>{const q=n(x)*f;return cnt?String(Math.max(1,Math.round(q))):fmtNum(q,u,"",n(x))};
+  let uu=u;if(cnt){const v=Math.max(1,Math.round(n(b||a)*f));const sg=u.replace(/(e)?s$/i,(z,e)=>/dientes|claras|yemas|hojas|huevos/i.test(u)?"":z);uu=v>1?(/s$/i.test(u)?u:u+"s"):(/s$/i.test(u)?u.replace(/s$/i,""):u)}
+  return fm(a)+(b?sep+fm(b):"")+sp+uu}).replace(/(\d+ (?:huevos|dientes|yemas|claras)) (grande|mediano|pequeño)(?!s)/gi,"$1 $2s").replace(/(\b1 (?:huevo|diente|yema|clara)) (grande|mediano|pequeño)s\b/gi,"$1 $2")}
+function scaledR(r){const f=getF(r);if(f===1)return r;return {...r,el:r.el.map(e=>({...e,steps:(e.steps||[]).map(t=>scaleStep(t,f)),warn:e.warn?scaleStep(e.warn,f):e.warn})),ing:r.ing.map(g=>({...g,h:g.items.length?g.h:(g.h||"").replace(/\((\d+) ([a-záéíóúñ]+)\)/i,(m,n,w)=>"("+Math.round(+n*f)+" "+w+")"),items:g.items.map(it=>kiloFix(scaleItem(it,f)))}))}}
 function scaleLabel(r){const b=BASES[r.id],f=getF(r);if(b){const v=b.value*f;return b.label+": "+(b.unit==="kg"?dec(v,1)+" kg":b.unit?Math.round(v)+" "+b.unit:Math.round(v))}return "Receta ×"+dec(f,2)}
 function scaleHTML(r){
   const b=BASES[r.id],f=getF(r);
@@ -609,7 +615,7 @@ function scaleHTML(r){
   return `<div class="scale"><div class="srow"><span class="slab">${esc(b?b.label:"Cantidad")}</span>
    <div class="sctl"><button data-scale="minus" aria-label="Menos">−</button><output>${esc(val)}</output><button data-scale="plus" aria-label="Más">+</button></div></div>
    ${quick}${hint?`<p class="shint">${esc(hint)}</p>`:""}
-   ${f!==1?`<p class="shint">Cantidades ajustadas. Los números escritos dentro de los pasos son los de la receta original; los que salen debajo de cada paso ya están recalculados. <button data-scale="reset" class="sreset">Volver a la receta original</button></p>`:""}</div>`;
+   ${f!==1?`<p class="shint">Cantidades ajustadas: ingredientes y pasos recalculados. Tiempos y temperaturas no cambian. <button data-scale="reset" class="sreset">Volver a la receta original</button></p>`:""}</div>`;
 }
 function setScale(cmd){
   const r=R[cur],st=S(r),b=BASES[r.id];let f=getF(r);

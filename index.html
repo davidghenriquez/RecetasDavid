@@ -405,9 +405,9 @@ function qtyHTML(r,eg,step){
   const out=[];Object.values(by).forEach(arr=>{const q=arr.filter(x=>x.q.some(w=>hit(words,stemOf(w))));(q.length?q:arr).forEach(x=>out.includes(x.it)||out.push(x.it))});
   return `<span class="qty">${out.map(x=>`<span>${esc(x)}</span>`).join("")}</span>`;
 }
-const ROUX=`<aside class="roux"><h3>Roux según el uso</h3><p class="rsub">Apunte de la pizarra de clase, por si lo quieres para otra cosa que no sea croqueta</p>
-<table><tbody><tr><th scope="row">Napar</th><td>60/80 x 1L</td></tr><tr><th scope="row">Villaroy</th><td>80/100 x 1L</td></tr><tr><th scope="row">Croqueta</th><td>100/140 x 1L</td></tr></tbody></table>
-<p class="rfoot">Croquetas en clase: 120 – 1L roux</p></aside>`;
+const ROUX=`<aside class="roux"><h3>Roux según el uso</h3><p class="rsub">Apunte de la pizarra de clase, por si lo quieres para otra cosa que no sea croqueta. Mantequilla y harina siempre a partes iguales: los números son los gramos de cada una por litro de leche (napar: 60-80 g de harina + 60-80 g de mantequilla por 1 L).</p>
+<table><tbody><tr><th scope="row">Napar</th><td>60-80 g c/u × 1 L</td></tr><tr><th scope="row">Villaroy</th><td>80-100 g c/u × 1 L</td></tr><tr><th scope="row">Croqueta</th><td>100-140 g c/u × 1 L</td></tr></tbody></table>
+<p class="rfoot">Croquetas en clase: 120 g de harina + 120 g de mantequilla por 1 L de leche</p></aside>`;
 const ME="David Gabriel Henriquez Diaz";
 let jsReady=null;
 function loadPDF(){return jsReady||(jsReady=new Promise((ok,ko)=>{if(window.jspdf)return ok();const t=document.createElement("script");t.src="jspdf.umd.min.js";t.onload=()=>window.jspdf?ok():(jsReady=null,ko(new Error("load")));t.onerror=()=>{const c=document.createElement("script");c.src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js";c.onload=()=>ok();c.onerror=()=>{jsReady=null;ko(new Error("load"))};document.head.appendChild(c)};document.head.appendChild(t)}))}
@@ -466,10 +466,10 @@ function buildPDF(r){
       f("Jost","normal",10.5,INK);ls.forEach((l,k)=>d.text(l,M+12,y+k*5.1));y+=ls.length*5.1;
       if(ql.length){y+=.6;f("Jost","normal",8.6,SOFT);ql.forEach((l,k)=>d.text(l,M+12,y+k*4.2));y+=ql.length*4.2}
       y+=3.2;
-      if(/\broux\b/.test(norm(t))){const rows=[["Napar","60/80 x 1L"],["Villaroy","80/100 x 1L"],["Croqueta","100/140 x 1L"]];ensure(34);
-        d.setDrawColor(...GOLD);d.setLineWidth(.3);d.roundedRect(M+12,y-2,CW-12,30,2,2);f("CG","bold",12,GREEN);d.text("Roux según el uso (pizarra de clase)",M+16,y+3.5);
+      if(/\broux\b/.test(norm(t))){const rows=[["Napar","60-80 g c/u × 1 L"],["Villaroy","80-100 g c/u × 1 L"],["Croqueta","100-140 g c/u × 1 L"]];ensure(40);
+        d.setDrawColor(...GOLD);d.setLineWidth(.3);d.roundedRect(M+12,y-2,CW-12,36,2,2);f("CG","bold",12,GREEN);d.text("Roux según el uso (pizarra de clase)",M+16,y+3.5);f("Jost","normal",8.5,SOFT);d.text("Mantequilla y harina a partes iguales: gramos de cada una por litro de leche.",M+16,y+8.5);y+=6;
         rows.forEach(([a,b],k)=>{f("Jost","normal",9.5,INK);d.text(a,M+16,y+10+k*5.2);f("CG","bold",11.5,GOLD);d.text(b,W-M-4,y+10+k*5.2,{align:"right"})});
-        f("Jost","normal",8.5,SOFT);d.text("Croquetas en clase: 120 – 1L roux",M+16,y+25.5);y+=33}
+        f("Jost","normal",8.5,SOFT);d.text("Croquetas en clase: 120 g de harina + 120 g de mantequilla por 1 L",M+16,y+25.5);y+=36}
     });
     if(g.warn){f("Jost","bold",10,INK);const ls=sp(g.warn,CW-20);const bh=ls.length*5+6;ensure(bh+3);d.setDrawColor(...GOLD);d.setLineWidth(.35);d.roundedRect(M+12,y-3,CW-12,bh,2,2);ls.forEach((l,k)=>d.text(l,M+16,y+2+k*5));y+=bh+3}
     y+=3});
